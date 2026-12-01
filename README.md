@@ -26,9 +26,18 @@ If you use this dataset, please cite the original paper as requested by the auth
 7. 레이블 인코딩: `class_to_index` | 15개 채소 폴더명(문자열)을 알파벳순 0~14 정수로 매핑
 8. 모델별 선택적 표준화: `make_pipeline(StandardScaler(), ...)` | 거리, 기울기 기반 모델(Logistic Regression, k-NN, SVM, Perceptron, MLP, DNN)에만 평균 0, 표준편차 1로 표준화 적용 (트리 계열은 제외, 파이프라인으로 데이터 누수 방지)
 
+### 이미지 및 모델 저장
+- `origin_img/`: 전처리 전에 원본 이미지 전체를 train/validation/test와 클래스 폴더 구조 그대로 복사
+- `resized_img/`: RGB로 통일해 16×16으로 축소한 이미지 저장. 학습 입력은 여기서 읽고 픽셀 값은 0~1로 정규화
+- `saved_models/`: 데이터셋 지문, 모델 종류, 파라미터, 시드가 같은 학습 모델을 저장하고 다시 사용
+- `best_5_model_params.json`: 각 모델 상위 5개 조합의 학습 시간, 정확도, macro/weighted precision·recall·F1 및 클래스별 점수 저장
+- `confusion_matrices/`: 각 모델의 1위 조합에 대한 혼동행렬을 CSV와 PNG로 별도 저장
+- `training_time_seconds`는 모델의 `fit` 시간만 기록하며, 캐시를 불러온 경우에도 저장해 둔 학습 시간을 표시
+- 학습 시간 기록이 없던 이전 버전의 캐시 모델은 재학습하지 않으므로 해당 시간은 `not recorded`로 표시
+
 ## 입력 파라미터: 랜덤 파라미터 10개 생성
 - `PARAMETER_SEED`: 파라미터용 시드
-  + 별도로 랜덤 생성 후 각 파라미터 생성에서 공유
+  + 고정 시드를 공유해 파라미터 조합을 재현하고 저장된 모델 캐시를 다시 사용
 - Logistic Regression
   + c: 0.001 ~ 1,000 (loguniform 사용)
   + max_iter: 500 ~ 2000
