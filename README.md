@@ -1,4 +1,5 @@
-# **Vegetable Classification**
+# **이미지 Classification에 적합한 학습 모델 탐색**
+## **Vegetable Classification**
 
 ## 데이터셋
 
@@ -7,6 +8,7 @@ This project uses the [Vegetable Image Dataset](https://www.kaggle.com/datasets/
 * **Classes:** 15 vegetable types (`bean`, `bitter gourd`, `bottle gourd`, `brinjal`, `broccoli`, `cabbage`, `capsicum`, `carrot`, `cauliflower`, `cucumber`, `papaya`, `potato`, `pumpkin`, `radish`, `tomato`)
 * **Total Images:** 21,000 images (`224×224`, `.jpg`)
 * **Split:** Train (15,000) / Validation (3,000) / Test (3,000)
+* **features** : 224 × 224 x 3
 
 ### 출처
 
@@ -14,10 +16,75 @@ If you use this dataset, please cite the original paper as requested by the auth
 
 * M. I. Ahmed, S. M. Mamun, and A. U. Z. Asif, "[DCNN-based vegetable image classification using transfer learning: A comparative study](https://www.researchgate.net/publication/352846889_DCNN-Based_Vegetable_Image_Classification_Using_Transfer_Learning_A_Comparative_Study)," in *2021 5th International Conference on Computer, Communication and Signal Processing (ICCCSP)*, IEEE, 2021, pp. 235–243.
 
+## 전처리
+1. 파일 필터링: `suffix.lower() in {".jpg", ".jpeg", ".png"}` | 이미지 파일만 선별해 숨김 파일·비이미지 파일 제외
+2. 채널 통일: `.convert("RGB")` | 흑백(1채널)이나 RGBA(4채널) 이미지를 3채널 RGB로 통일
+3. 피처 축소 (해상도 축소): `.resize((16, 16), BILINEAR)` | 원본(예: $224 \times 224 \times 3 = 150,528$개)을 $16 \times 16 \times 3 = \mathbf{768}$개 피처로 축소
+4. 1차원 평탄화: `.reshape(-1)` | (16, 16, 3) 3차원 배열을 scikit-learn 입력용 1차원 벡터(768,)로 변환
+5. 픽셀 정규화: `/ 255.0` | 0 ~ 255 정수 밝기 값을 0.0 ~ 1.0 실수 범위로 스케일링
+6. 데이터 타입 통일: `dtype=np.float32 / np.int64` | 피처는 float32(메모리·연산 효율), 레이블은 int64로 고정
+7. 레이블 인코딩: `class_to_index` | 15개 채소 폴더명(문자열)을 알파벳순 0~14 정수로 매핑
+8. 모델별 선택적 표준화: `make_pipeline(StandardScaler(), ...)` | 거리, 기울기 기반 모델(Logistic Regression, k-NN, SVM, Perceptron, MLP, DNN)에만 평균 0, 표준편차 1로 표준화 적용 (트리 계열은 제외, 파이프라인으로 데이터 누수 방지)
 
 ## 입력 파라미터: 랜덤 파라미터 10개 생성
 - `PARAMETER_SEED`: 파라미터용 시드
   + 별도로 랜덤 생성 후 각 파라미터 생성에서 공유
+- Logistic Regression
+  + c: 0.001 ~ 1,000 (loguniform 사용)
+  + max_iter: 500 ~ 2000
+- k-Nearest Neighbors (k-NN)
+  + n_neighbors: 3 ~ 20
+  + weights: ["uniform", "distance"]
+  + p: 1, 2
+- Support Vector Machine (SVM)
+  + c: 0.01 ~ 1,000 (loguniform 사용)
+  + gamma: 0.00001 ~ 0.1 (loguniform 사용)
+  + kernel: ["rbf"]
+- Decision Tree
+  + criterion: ["gini", "entropy"]
+  + max_depth: 3 ~ 50
+  + min_samples_leaf: 1 ~ 10
+  + max_features: 0.3 ~ 1.0 (uniform 사용)
+- Random Forest
+  + n_estimators: 50 ~ 200
+  + max_depth: 5 ~ 50
+  + min_samples_leaf: 1 ~ 5
+  + max_features: 0.3 ~ 1.0 (uniform 사용)
+- Bagging Classifier
+  + n_estimators: 10 ~ 100
+  + max_samples: 0.5 ~ 1.0 (uniform 사용)
+  + max_features: 0.5 ~ 1.0 (uniform 사용)
+  + base_max_depth: 3 ~ 30
+- Extra Trees
+  + n_estimators: 50 ~ 200
+  + max_depth: 5 ~ 50
+  + min_samples_leaf: 1 ~ 5
+  + max_features: 0.3 ~ 1.0 (uniform 사용)
+- AdaBoost
+  + n_estimators: 30 ~ 150
+  + learning_rate: 0.01 ~ 2.0 (loguniform 사용)
+  + base_max_depth: 1 ~ 3
+- Gradient Boosting
+  + n_estimators: 30 ~ 150
+  + learning_rate: 0.01 ~ 0.5 (loguniform 사용)
+  + max_depth: 1 ~ 5
+  + subsample: 0.5 ~ 1.0 (uniform 사용)
+- Perceptron
+  + penalty: None, "l2", "l1"
+  + alpha: 0.000001 ~ 0.01 (loguniform 사용)
+  + eta0: 0.001 ~ 1.0 (loguniform 사용)
+  + max_iter: 500 ~ 2000
+- Multi-Layer Perceptron (MLP)
+  + hidden_layer_sizes: (int(rng.integers(16, 257)),) (은닉층 1개, 뉴런 16 ~ 256개)
+  + activation: ["relu", "tanh"]
+  + alpha: 0.00001 ~ 0.1
+  + max_iter: 30 ~ 100
+- Deep Neural Network (DNN)
+  + layer_count: 2 ~ 4
+  + hidden_layer_sizes: tuple(int(size) for size in rng.integers(16, 257, size=layer_count)) (은닉층 2 ~ 4개, 뉴런 16 ~ 256개)
+  + activation: ["relu", "tanh"]
+  + alpha: 0.00001 ~ 0.1
+  + max_iter: 30 ~ 100
 ## 성능 비교: 각 모델별 정확도가 가장 높은 5개의 파라미터 조합의 평균값 비교
 ### Logistic Regression
 평균: test accuracy = 0.6699 | train accuracy = 0.8033
@@ -51,7 +118,7 @@ If you use this dataset, please cite the original paper as requested by the auth
 -  Top 4: params={'criterion': 'entropy', 'max_depth': 21, 'max_features': np.float64(0.8008884735754034), 'min_samples_leaf': 4} | test_accuracy=0.5693 | train_accuracy=0.8815
 -  Top 5: params={'criterion': 'gini', 'max_depth': 21, 'max_features': np.float64(0.32796342556421637), 'min_samples_leaf': 3} | test_accuracy=0.5753 | train_accuracy=0.8829
 ![모델 정확도 그래프](./model_accuracy_plots/decision_tree_train_validation_accuracy.png)
-### Random Forest
+### Random Forest (Decision Tree 기반)
 평균: test accuracy = 0.8782 | train accuracy = 0.9998
 -  Top 1: params={'max_depth': 47, 'max_features': np.float64(0.412868964648599), 'min_samples_leaf': 1, 'n_estimators': 182} | test_accuracy=0.8950 | train_accuracy=1.0000
 -  Top 2: params={'max_depth': 27, 'max_features': np.float64(0.6577668147382395), 'min_samples_leaf': 2, 'n_estimators': 196} | test_accuracy=0.8783 | train_accuracy=0.9999
@@ -59,7 +126,7 @@ If you use this dataset, please cite the original paper as requested by the auth
 -  Top 4: params={'max_depth': 47, 'max_features': np.float64(0.48438184183808064), 'min_samples_leaf': 3, 'n_estimators': 93} | test_accuracy=0.8740 | train_accuracy=0.9997
 -  Top 5: params={'max_depth': 35, 'max_features': np.float64(0.6380442565692083), 'min_samples_leaf': 3, 'n_estimators': 65} | test_accuracy=0.8603 | train_accuracy=0.9996
 ![모델 정확도 그래프](./model_accuracy_plots/random_forest_train_validation_accuracy.png)
-### Bagging Classifier
+### Bagging Classifier (Decision Tree 기반)
 평균: test accuracy = 0.8579 | train accuracy = 0.9981
 -  Top 1: params={'base_max_depth': 30, 'max_features': np.float64(0.824542293027221), 'max_samples': np.float64(0.8397952957497588), 'n_estimators': 77} | test_accuracy=0.8657 | train_accuracy=1.0000
 -  Top 2: params={'base_max_depth': 21, 'max_features': np.float64(0.8577774811252881), 'max_samples': np.float64(0.66607900647939), 'n_estimators': 93} | test_accuracy=0.8647 | train_accuracy=1.0000
@@ -67,7 +134,7 @@ If you use this dataset, please cite the original paper as requested by the auth
 -  Top 4: params={'base_max_depth': 26, 'max_features': np.float64(0.6969886825702467), 'max_samples': np.float64(0.5211763359571939), 'n_estimators': 96} | test_accuracy=0.8660 | train_accuracy=1.0000
 -  Top 5: params={'base_max_depth': 12, 'max_features': np.float64(0.7482854308468129), 'max_samples': np.float64(0.9903740279316868), 'n_estimators': 70} | test_accuracy=0.8277 | train_accuracy=0.9907
 ![모델 정확도 그래프](./model_accuracy_plots/bagging_classifier_train_validation_accuracy.png)
-### Extra Trees
+### Extra Trees (Decision Tree 기반)
 평균: test accuracy = 0.9016 | train accuracy = 1.0000
 -  Top 1: params={'max_depth': 47, 'max_features': np.float64(0.412868964648599), 'min_samples_leaf': 1, 'n_estimators': 182} | test_accuracy=0.9093 | train_accuracy=1.0000
 -  Top 2: params={'max_depth': 27, 'max_features': np.float64(0.6577668147382395), 'min_samples_leaf': 2, 'n_estimators': 196} | test_accuracy=0.9027 | train_accuracy=1.0000
@@ -117,7 +184,37 @@ If you use this dataset, please cite the original paper as requested by the auth
 ![모델 정확도 그래프](./model_accuracy_plots/dnn_train_validation_accuracy.png)
 
 ## 정확도 순위
+#### Models ranked by top-5 mean test accuracy:
+1. SVM: test = 0.9363 | train = 0.9938
+2. DNN: test = 0.9059 | train = 0.9904
+3. Extra Trees: test = 0.9016 | train = 1.0000
+4. MLP: test = 0.8948 | train = 0.9889
+5. Random Forest: test = 0.8782 | train = 0.9998
+6. Bagging Classifier: test = 0.8579 | train = 0.9981
+7. k-NN: test = 0.8039 | train = 0.9713
+8. Gradient Boosting: test = 0.8011 | train = 0.9420
+9. Logistic Regression: test = 0.6699 | train = 0.8033
+10. Decision Tree: test = 0.5793 | train = 0.9264
+11. Perceptron: test = 0.5047 | train = 0.5683
+12. AdaBoost: test = 0.4096 | train = 0.4294
+
 ---
+## 한계 및 추후 과제
+### 한계
+1. 이미지 정보를 충분히 활용하지 못함:이미지를 16X16으로 불여 768개의 픽셀 값으로 펼처 학습하다보니 계산은 단순해 지지만 작은 채소의 모양이나 질감이 사라질 수 있고 인접 픽셀의 공간적 관계도 모델이 직접 활용하기 어려움
+2. 학습 데이터와 실제 환경의 차이: 실제 환경과의 차이로 성능이 떨어지는 현상이 존재하므로 데이터셋이 아닌 외부 사진으로 일반화 성능을 확인할 필요가 있음
+3. 탐색과 평가의 재현성: 모델 마다 하이퍼파라미터 조합 10개만 무작위로 시도하고, 조합 생성 시드가 매번 달라질 수 있으므로 같은 코드를 다시 실행하여도 동일한 결과를 얻을 수 없음. 추가적으로 여러 모델의 테스트 점수를 보고 최종 모델을 선택하면 테스트 데이터가 모델 선택에 간접적으로 사용될 위험이 있음
+4. 정확도만으로는 부족함: 전체 정확도만으로는 어떤 채소를 특히 잘못 분류하는지 파악하기 어려움. 클래스별 정밀도, 재현율, macro-F1, 혼동 행렬도 함께 살펴야 함
+
+### 추후 발전 과제
+1. 이미지 전처리 개선: 16X16보다 높은 해상도를 비교하고, 회전, 좌우, 반전, 밝기 변경 같은 데이터 증강을 적용
+2. CNN 및 전이 학습 비교: 작은 CNN을 학습하거나 사전 학습된 MobileNet/EfficientNet등을 미세 조정해, 픽셀의 공간적 패턴을 활용
+3. 평가 강화: 검증 또는 교차 검증으로 모델을 선택, 클래스별 지표와 혼동 행렬을 함께 보고, 가능하면 별도 출처의 사진으로도 검증
+4. 설명 가능성 개선: 트리 모델의 픽셀 중요도만 해석하기보다는 이미지 모델에는 Grad-CAM같은 시각화 기법을 활용해 모델이 실제 채소 부분을 보고 판단하는지 확인
+5. 정확도 이외의 다른 성능 척도들과 학습 시간 등을 종합적으로 판단하여 최적의 모델을 선택
+
+---
+
 ## **각 모델의 파라미터 및 특이점 설명**
 ### 1. 선형 · 거리 · 마진 계열
 
@@ -163,17 +260,17 @@ If you use this dataset, please cite the original paper as requested by the auth
   * **증가 시:** 세밀한 말단 분기를 제한해 **과적합 억제**.
 * **`criterion` (`gini`, `entropy`, `log_loss`):** 분할 기준. 불순도 계산 방식에 따른 미세 분기 차이.
 
-#### Bagging Classifier
+#### Bagging Classifier (Decision Tree 기반)
 * **`n_estimators` (기본 추정기 수):** 증가 시 평균/투표 안정성이 높아져 **분산 감소**, 대신 학습·예측 시간 증가.
 * **`max_samples` / `max_features`:** 각 기본 모델이 사용할 샘플/특성 비율. 낮출수록 모델 간 다양성 증가(너무 낮으면 개별 모델 약화로 과소적합 가능).
 * **`estimator`:** 기본 모델(보통 Decision Tree). 기반 모델의 복잡도가 전체 앙상블 특성에 직접 반영됨.
 
-#### Random Forest
+#### Random Forest (Decision Tree 기반)
 * **`n_estimators`:** 트리 수. 증가 시 예측 분산 감소 및 안정화, 연산 시간 증가.
 * **`max_features`:** 각 분기에서 고려할 특성 수. 줄일수록 트리 간 상관관계가 낮아져 분산 감소에 유리하나, 너무 작으면 핵심 변수 선택이 어려울 수 있음.
 * **`max_depth`, `min_samples_split`, `min_samples_leaf`:** 개별 트리 크기 제한을 통한 과적합 제어 및 속도 조절.
 
-#### Extra Trees
+#### Extra Trees (Decision Tree 기반)
 * **`n_estimators`:** 트리 수. 증가 시 분산 감소, 계산 비용 증가.
 * **`max_features`:** 분기 후보 특성 수. 작을수록 트리 간 다양성 증가.
 * **`max_depth`, `min_samples_split`:** 분할 임계값을 무작위로 고르는 특성상 트리가 깊어질 수 있으므로 깊이/샘플 제한으로 과적합과 속도를 조절.
@@ -211,3 +308,4 @@ If you use this dataset, please cite the original paper as requested by the auth
 * **정규화·안정화 (`Dropout` 비율, `BatchNorm`, `Weight Decay`):**
   * `Dropout` 비율이 높으면 과적합 억제는 유리하나 너무 높으면 과소적합 가능.
   * `BatchNorm`과 `Weight Decay`는 학습 안정화와 가중치 크기 제어에 도움.
+
