@@ -1,6 +1,10 @@
 # **이미지 Classification에 적합한 학습 모델 탐색**
 ## **Vegetable Classification**
 
+## 실행 환경
+- 실행 환경: Windows, Python 3.9.13
+- 사용 라이브러리: kagglehub 0.3.13, joblib 1.5.2, Matplotlib 3.9.4, NumPy 2.0.2, Pillow 11.3.0, SciPy 1.13.1, scikit-learn 1.6.1
+
 ## 데이터셋
 
 This project uses the [Vegetable Image Dataset](https://www.kaggle.com/datasets/misrakahmed/vegetable-image-dataset) from Kaggle.
@@ -223,6 +227,11 @@ If you use this dataset, please cite the original paper as requested by the auth
 5. 정확도 이외의 다른 성능 척도들과 학습 시간 등을 종합적으로 판단하여 최적의 모델을 선택
 
 ---
+# **이진 분류기의 다중 클래스 처리 방식**
+직접 OvR/OvO를 구현한 것이 아니라 scikit-learn의 내장 방식을 사용
+- Logistic Regression: softmax(다항 로지스틱 회귀) 이용
+- SVM: OvO(일대일) 이용 (클래스 쌍마다 분류기를 학습하고, 예측 시 투표로 클래스 결정)
+- Perceptron: OvR(일대다) 이용 (클래스별로 “이 클래스인가, 나머지인가?”를 판단하는 분류기를 만들고 점수가 가장 높은 클래스를 선택)
 
 ## **각 모델의 파라미터 및 특이점 설명**
 ### 1. 선형 · 거리 · 마진 계열
