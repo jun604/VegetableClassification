@@ -3,3 +3,4 @@
 /origin_img/
 /resized_img/
 /prepared_dataset_arrays.npz
+/prepared_dataset_arrays_*.npz
