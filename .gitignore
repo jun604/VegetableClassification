@@ -2,3 +2,4 @@
 /tmp/
 /origin_img/
 /resized_img/
+/prepared_dataset_arrays.npz
