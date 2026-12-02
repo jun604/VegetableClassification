@@ -23,6 +23,7 @@ If you use this dataset, please cite the original paper as requested by the auth
 ## 전처리
 1. 파일 필터링: `suffix.lower() in {".jpg", ".jpeg", ".png"}` | 이미지 파일만 선별해 숨김 파일·비이미지 파일 제외
 2. 채널 통일: `.convert("RGB")` | 흑백(1채널)이나 RGBA(4채널) 이미지를 3채널 RGB로 통일
+   - 흑백 이미지의 픽셀 밝기값은 R·G·B 채널에 동일하게 복사 (예: 255 → (255, 255, 255), #FFFFFF)
 3. 피처 축소 (해상도 축소): `.resize((16, 16), BILINEAR)` | 원본(예: $224 \times 224 \times 3 = 150,528$개)을 $16 \times 16 \times 3 = \mathbf{768}$개 피처로 축소
 4. 1차원 평탄화: `.reshape(-1)` | (16, 16, 3) 3차원 배열을 scikit-learn 입력용 1차원 벡터(768,)로 변환
 5. 픽셀 정규화: `/ 255.0` | 0 ~ 255 정수 밝기 값을 0.0 ~ 1.0 실수 범위로 스케일링
@@ -31,13 +32,14 @@ If you use this dataset, please cite the original paper as requested by the auth
 8. 모델별 선택적 표준화: `make_pipeline(StandardScaler(), ...)` | 거리, 기울기 기반 모델(Logistic Regression, k-NN, SVM, Perceptron, MLP, DNN)에만 평균 0, 표준편차 1로 표준화 적용 (트리 계열은 제외, 파이프라인으로 데이터 누수 방지)
 
 ### 이미지 및 모델 저장
-- `origin_img/`: 전처리 전에 원본 이미지 전체를 train/validation/test와 클래스 폴더 구조 그대로 복사
-- `resized_img/`: RGB로 통일해 16×16으로 축소한 이미지 저장. 학습 입력은 여기서 읽고 픽셀 값은 0~1로 정규화
-- `saved_models/`: 데이터셋 지문, 모델 종류, 파라미터, 시드가 같은 학습 모델을 저장하고 다시 사용
+- `origin_img/`: 전처리 전에 원본 이미지 전체를 train/validation/test와 클래스 폴더 구조 그대로 복사 (로컬에 저장)
+- `resized_img/`: RGB로 통일해 16×16으로 축소한 이미지 (로컬에)저장. 학습 입력은 여기서 읽고 픽셀 값은 0~1로 정규화
+- `saved_models/`: 데이터셋 지문, 모델 종류, 파라미터, 시드가 같은 학습 모델을 (로컬에)저장하고 다시 사용
 - `best_5_model_params.json`: 각 모델 상위 5개 조합의 학습 시간, 정확도, macro/weighted precision·recall·F1 및 클래스별 점수 저장
 - `confusion_matrices/`: 각 모델의 1위 조합에 대한 혼동행렬을 CSV와 PNG로 별도 저장
 - `training_time_seconds`는 모델의 `fit` 시간만 기록하며, 캐시를 불러온 경우에도 저장해 둔 학습 시간을 표시
-- 학습 시간 기록이 없던 이전 버전의 캐시 모델은 재학습하지 않으므로 해당 시간은 `not recorded`로 표시
+  + 학습 시간 기록이 없던 이전 버전의 캐시 모델은 재학습하지 않으므로 해당 시간은 `not recorded`로 표시
+  + 이후 재학습 예정
 
 ## 입력 파라미터: 랜덤 파라미터 10개 생성
 - `PARAMETER_SEED`: 파라미터용 시드
