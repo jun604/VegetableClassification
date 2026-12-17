@@ -1,0 +1,16 @@
+actual/predicted,Bean,Bitter_Gourd,Bottle_Gourd,Brinjal,Broccoli,Cabbage,Capsicum,Carrot,Cauliflower,Cucumber,Papaya,Potato,Pumpkin,Radish,Tomato
+Bean,170,8,0,1,7,2,0,0,0,5,3,0,3,0,1
+Bitter_Gourd,1,176,0,3,1,2,1,0,0,3,1,0,0,4,8
+Bottle_Gourd,0,0,198,0,0,1,1,0,0,0,0,0,0,0,0
+Brinjal,3,4,1,172,1,2,0,0,1,4,6,0,5,1,0
+Broccoli,2,0,0,1,183,6,0,0,1,2,0,1,2,1,1
+Cabbage,0,1,2,5,2,171,0,0,10,0,0,0,8,0,1
+Capsicum,0,3,1,0,2,1,188,0,0,3,0,0,1,0,1
+Carrot,0,0,0,0,0,0,0,193,0,0,0,0,0,1,6
+Cauliflower,4,0,1,2,4,10,0,0,170,0,1,0,5,1,2
+Cucumber,1,7,0,1,3,0,0,0,0,183,3,0,1,0,1
+Papaya,2,3,0,1,0,2,0,0,0,0,188,0,0,0,4
+Potato,0,0,0,1,0,0,0,2,0,0,0,187,3,4,3
+Pumpkin,3,0,0,0,11,0,1,0,1,3,0,2,175,0,4
+Radish,1,0,0,0,0,1,0,0,1,0,0,0,0,193,4
+Tomato,4,2,1,2,6,8,1,2,4,1,0,4,4,11,150
